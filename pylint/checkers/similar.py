@@ -394,6 +394,8 @@ class Similar:
 
     def _compute_sims(self) -> List[Tuple[int, Set[LinesChunkLimits_T]]]:
         """compute similarities in appended files"""
+        if self.min_lines == 0:
+            return []  # Skip similarity check if min_lines is 0
         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
 
         for commonality in self._iter_sims():
@@ -825,6 +827,8 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
 
         stream must implement the readlines method
         """
+        if self.min_lines == 0:
+            return  # Skip similarity check if min_lines is 0
         with node.stream() as stream:
             self.append_stream(self.linter.current_name, stream, node.file_encoding)
 
