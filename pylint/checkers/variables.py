@@ -1684,30 +1684,41 @@ class VariablesChecker(BaseChecker):
                         msg = f"{qname} imported as {asname}"
                     else:
                         msg = "import %s" % name
-                    self.add_message("unused-import", args=msg, node=stmt)
-                    return
-                if isinstance(stmt, astroid.ImportFrom):
-                    if asname is not None:
-                        msg = f"{qname} imported from {stmt.modname} as {asname}"
-                    else:
-                        msg = f"{name} imported from {stmt.modname}"
-                    self.add_message("unused-import", args=msg, node=stmt)
-                    return
+                    if isinstance(stmt, astroid.Import):
+                        if asname is not None:
+                            msg = f"{qname} imported as {asname}"
+                        else:
+                            msg = "import %s" % name
+                        if not self._is_import_used_in_type_comment(stmt, name):
+                            self.add_message("unused-import", args=msg, node=stmt)
+                        return
+                    if isinstance(stmt, astroid.ImportFrom):
+                        if asname is not None:
+                            msg = f"{qname} imported from {stmt.modname} as {asname}"
+                        else:
+                            msg = f"{name} imported from {stmt.modname}"
+                        if not self._is_import_used_in_type_comment(stmt, name):
+                            self.add_message("unused-import", args=msg, node=stmt)
+                        return
                 message_name = "unused-variable"
 
-            if isinstance(stmt, astroid.FunctionDef) and stmt.decorators:
-                return
+            if isinstance(stmt, astroid.FunctionDef) and stmt.decorators:                return
 
             # Don't check function stubs created only for type information
             if utils.is_overload_stub(node):
                 return
 
             self.add_message(message_name, args=name, node=stmt)
-
+    def _is_import_used_in_type_comment(self, stmt, name):
+        """Check if the import is used in a type comment."""
+        for node in stmt.root().nodes_of_class(astroid.Assign):
+            if node.type_comment:
+                if name in node.type_comment:
+                    return True
+        return False
     def _is_name_ignored(self, stmt, name):
         authorized_rgx = self.config.dummy_variables_rgx
-        if (
-            isinstance(stmt, astroid.AssignName)
+        if (            isinstance(stmt, astroid.AssignName)
             and isinstance(stmt.parent, astroid.Arguments)
             or isinstance(stmt, astroid.Arguments)
         ):
