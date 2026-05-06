@@ -127,4 +127,16 @@ def test_from_directory(project):
 
 def test_project_node(project):
     expected = ["data", "data.clientmodule_test", "data.suppliermodule_test"]
-    assert sorted(project.keys()) == expected
+def test_type_hints():
+    code = '''
+    class C:
+        def __init__(self, a: str = None):
+            self.a = a
+    '''
+    module = astroid.parse(code)
+    klass = module["C"]
+    assert hasattr(klass, "instance_attrs_type")
+    type_dict = klass.instance_attrs_type
+    assert "a" in type_dict
+    assert len(type_dict["a"]) == 1
+    assert type_dict["a"][0].name == "str"

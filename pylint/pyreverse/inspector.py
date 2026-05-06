@@ -153,19 +153,25 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
         if hasattr(node, "locals_type"):
             return
         node.locals_type = collections.defaultdict(list)
+        node.instance_attrs_type = collections.defaultdict(list)
         if self.tag:
             node.uid = self.generate_id()
-        # resolve ancestors
-        for baseobj in node.ancestors(recurs=False):
+        # resolve ancestors        for baseobj in node.ancestors(recurs=False):
             specializations = getattr(baseobj, "specializations", [])
             specializations.append(node)
             baseobj.specializations = specializations
         # resolve instance attributes
-        node.instance_attrs_type = collections.defaultdict(list)
+        for assign in node.nodes_of_class(astroid.AssignAttr):
+            self.handle_assignattr_type(assign, node)
+        # handle type hints
+        for method in node.mymethods():
+            if isinstance(method, astroid.FunctionDef) and method.args and method.args.args:
+                for arg in method.args.args:
+                    if hasattr(arg, 'annotation'):
+                        node.instance_attrs_type[arg.name].append(arg.annotation)
         for assignattrs in node.instance_attrs.values():
             for assignattr in assignattrs:
-                if not isinstance(assignattr, astroid.Unknown):
-                    self.handle_assignattr_type(assignattr, node)
+                if not isinstance(assignattr, astroid.Unknown):                    self.handle_assignattr_type(assignattr, node)
         # resolve implemented interface
         try:
             node.implements = list(interfaces(node, self.inherited_interfaces))
@@ -223,22 +229,27 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
         except astroid.InferenceError:
             pass
 
-    @staticmethod
-    def handle_assignattr_type(node, parent):
+    def handle_assignattr_type(self, node, parent):
         """handle an astroid.assignattr node
 
         handle instance_attrs_type
         """
         try:
-            values = set(node.infer())
+            if hasattr(node, 'annotation') and node.annotation:
+                values = {node.annotation}
+            else:
+                inferred = list(node.infer())
+                values = set(inferred)
             current = set(parent.instance_attrs_type[node.attrname])
+            parent.instance_attrs_type[node.attrname] = list(current | values)
+        except astroid.InferenceError:
+            pass
             parent.instance_attrs_type[node.attrname] = list(current | values)
         except astroid.InferenceError:
             pass
 
     def visit_import(self, node):
         """visit an astroid.Import node
-
         resolve module dependencies
         """
         context_file = node.root().file
