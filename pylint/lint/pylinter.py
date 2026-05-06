@@ -564,8 +564,7 @@ class PyLinter(
             if not msg.may_be_emitted():
                 self._msgs_state[msg.msgid] = False
 
-    @staticmethod
-    def _discover_files(files_or_modules: Sequence[str]) -> Iterator[str]:
+    def _discover_files(self, files_or_modules: Sequence[str]) -> Iterator[str]:
         """Discover python modules and packages in sub-directory.
 
         Returns iterator of paths to discovered modules and packages.
@@ -575,9 +574,12 @@ class PyLinter(
                 os.path.join(something, "__init__.py")
             ):
                 skip_subtrees: list[str] = []
-                for root, _, files in os.walk(something):
+                for root, dirs, files in os.walk(something):
                     if any(root.startswith(s) for s in skip_subtrees):
                         # Skip subtree of already discovered package.
+                        continue
+                    if self._is_path_ignored(root):
+                        dirs[:] = []  # Don't recurse into ignored directories
                         continue
                     if "__init__.py" in files:
                         skip_subtrees.append(root)
@@ -586,10 +588,18 @@ class PyLinter(
                         yield from (
                             os.path.join(root, file)
                             for file in files
-                            if file.endswith(".py")
+                            if file.endswith(".py") and not self._is_path_ignored(os.path.join(root, file))
                         )
-            else:
+            elif not self._is_path_ignored(something):
                 yield something
+
+    def _is_path_ignored(self, path: str) -> bool:
+        """Check if the given path should be ignored based on ignore options."""
+        return (
+            any(ignored_path in path for ignored_path in self.config.ignore)
+            or any(pattern.search(path) for pattern in self.config.ignore_patterns)
+            or any(pattern.search(path) for pattern in self.config.ignore_paths)
+        )
 
     def check(self, files_or_modules: Sequence[str] | str) -> None:
         """Main checking entry: check a list of files or modules from their name.
