@@ -801,11 +801,10 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
         """
         BaseChecker.set_option(self, optname, value, action, optdict)
         if optname == "min-similarity-lines":
-            self.min_lines = self.config.min_similarity_lines
+            self.min_lines = float('inf') if self.config.min_similarity_lines == 0 else self.config.min_similarity_lines
         elif optname == "ignore-comments":
             self.ignore_comments = self.config.ignore_comments
-        elif optname == "ignore-docstrings":
-            self.ignore_docstrings = self.config.ignore_docstrings
+        elif optname == "ignore-docstrings":            self.ignore_docstrings = self.config.ignore_docstrings
         elif optname == "ignore-imports":
             self.ignore_imports = self.config.ignore_imports
         elif optname == "ignore-signatures":
