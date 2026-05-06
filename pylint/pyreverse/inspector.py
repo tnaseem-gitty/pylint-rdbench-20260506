@@ -340,7 +340,11 @@ def project_from_files(
         if ast is None:
             continue
         project.path = project.path or ast.file
+        full_name = ast.name
+        if project_name != "no name":
+            full_name = f"{project_name}.{ast.name}"
         project.add_module(ast)
+        project.locals[full_name] = ast  # Add this line to include full module name
         base_name = ast.name
         # recurse in package except if __init__ was explicitly given
         if ast.package and something.find("__init__") == -1:
@@ -351,5 +355,37 @@ def project_from_files(
                 ast = func_wrapper(astroid_manager.ast_from_file, fpath)
                 if ast is None or ast.name == base_name:
                     continue
+                full_name = f"{project_name}.{ast.name}"
                 project.add_module(ast)
+                project.locals[full_name] = ast  # Add this line to include full module name
     return project
+
+def visit_classdef(self, node):
+    """visit class node"""
+    print(f"Visiting class: {node.name}")  # Debug print
+    super().visit_classdef(node)
+    print(f"Class body: {[type(child) for child in node.body]}")
+    for child in node.body:
+        if isinstance(child, astroid.AnnAssign):
+            if isinstance(child.target, astroid.AssignName):
+                print(f"AnnAssign: {child.target.name}, annotation type: {type(child.annotation)}")
+                if isinstance(child.annotation, astroid.Name):
+                    node.instance_attrs_type[child.target.name] = [child.annotation]
+                elif isinstance(child.annotation, astroid.Subscript):
+                    node.instance_attrs_type[child.target.name] = [child.annotation.value]
+        elif isinstance(child, astroid.FunctionDef):
+            print(f"FunctionDef: {child.name}")
+            if child.name == '__init__':
+                print(f"__init__ args: {[arg.name for arg in child.args.args]}")
+                for arg in child.args.args[1:]:  # Skip 'self'
+                    if arg.annotation:
+                        print(f"FunctionDef arg: {arg.name}, annotation type: {type(arg.annotation)}")
+                        if isinstance(arg.annotation, astroid.Name):
+                            node.instance_attrs_type[arg.name] = [arg.annotation]
+                        elif isinstance(arg.annotation, astroid.Subscript):
+                            node.instance_attrs_type[arg.name] = [arg.annotation.value]
+    if self.project.oimport_for_class:
+        node.instance_attrs_type.update(self.compute_instance_attrs_type(node))
+    self.set_implements(node)
+    self.pending[node] = []
+    print(f"Final instance_attrs_type: {node.instance_attrs_type}")

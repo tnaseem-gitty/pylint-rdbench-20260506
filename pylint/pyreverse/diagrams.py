@@ -77,7 +77,7 @@ class ClassDiagram(Figure, FilterMixIn):
         raise KeyError(relation_type)
 
     def get_attrs(self, node):
-        """return visible attributes, possibly with class name"""
+        """return visible attributes, possibly with class name and type hints"""
         attrs = []
         properties = [
             (n, m)
@@ -92,10 +92,21 @@ class ClassDiagram(Figure, FilterMixIn):
             if not self.show_attr(node_name):
                 continue
             names = self.class_names(associated_nodes)
+            type_hint = self.get_type_hint(node, node_name)
             if names:
-                node_name = "{} : {}".format(node_name, ", ".join(names))
+                node_name = f"{node_name} : {', '.join(names)}"
+            elif type_hint:
+                node_name = f"{node_name} : {type_hint}"
             attrs.append(node_name)
         return sorted(attrs)
+
+    def get_type_hint(self, node, attr_name):
+        """Extract type hint for an attribute"""
+        if attr_name in node.instance_attrs:
+            attr_node = node.instance_attrs[attr_name][0]
+            if isinstance(attr_node, astroid.AnnAssign):
+                return attr_node.annotation.as_string()
+        return None
 
     def get_methods(self, node):
         """return visible methods"""

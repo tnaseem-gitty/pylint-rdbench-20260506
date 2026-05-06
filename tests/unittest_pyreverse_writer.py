@@ -71,11 +71,15 @@ def _file_lines(path):
 
 def get_project(module, name="No Name"):
     """return an astroid project representation"""
+    print(f"get_project called with module: {module}, name: {name}")
 
     def _astroid_wrapper(func, modname):
+        print(f"_astroid_wrapper called with modname: {modname}")
         return func(modname)
 
-    return project_from_files([module], _astroid_wrapper, project_name=name)
+    project = project_from_files([module], _astroid_wrapper, project_name=name)
+    print(f"project_from_files returned: {project}")
+    return project
 
 
 DOT_FILES = ["packages_No_Name.dot", "classes_No_Name.dot"]

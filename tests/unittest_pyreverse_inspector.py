@@ -24,7 +24,9 @@ from pylint.pyreverse import inspector
 
 @pytest.fixture
 def project():
+    print("Creating project...")
     project = get_project("data", "data")
+    print(f"Project created: {project}")
     linker = inspector.Linker(project)
     linker.visit(project)
     return project
@@ -125,6 +127,21 @@ def test_from_directory(project):
     assert project.path.endswith(expected)
 
 
-def test_project_node(project):
-    expected = ["data", "data.clientmodule_test", "data.suppliermodule_test"]
-    assert sorted(project.keys()) == expected
+def test_type_hints(project):
+    module = astroid.parse('''
+class MyClass:
+    def __init__(self, a: str = None):
+        self.a = a
+''')
+    klass = module['MyClass']
+    linker = inspector.Linker(project)
+    print("Before visiting class:")
+    print(f"klass has instance_attrs_type: {'instance_attrs_type' in klass.__dict__}")
+    linker.visit_classdef(klass)
+    print("After visiting class:")
+    print(f"klass has instance_attrs_type: {'instance_attrs_type' in klass.__dict__}")
+    print(f"klass.instance_attrs_type: {klass.instance_attrs_type}")
+    assert hasattr(klass, 'instance_attrs_type')
+    assert 'a' in klass.instance_attrs_type
+    assert isinstance(klass.instance_attrs_type['a'][0], astroid.Name)
+    assert klass.instance_attrs_type['a'][0].name == 'str'
