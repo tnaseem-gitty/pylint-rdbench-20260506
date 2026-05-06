@@ -564,36 +564,48 @@ class PyLinter(
             if not msg.may_be_emitted():
                 self._msgs_state[msg.msgid] = False
 
-    @staticmethod
-    def _discover_files(files_or_modules: Sequence[str]) -> Iterator[str]:
+    def _discover_files(self, files_or_modules: Sequence[str]) -> Iterator[str]:
         """Discover python modules and packages in sub-directory.
 
         Returns iterator of paths to discovered modules and packages.
         """
+        ignore_patterns = self.config.ignore_patterns
+        ignore_paths = self.config.ignore_paths
+        ignore = self.config.ignore
+
+        def is_ignored(path: str) -> bool:
+            basename = os.path.basename(path)
+            if any(p.match(basename) for p in ignore_patterns):
+                return True
+            if any(p.match(path) for p in ignore_paths):
+                return True
+            if basename in ignore:
+                return True
+            return False
+
         for something in files_or_modules:
             if os.path.isdir(something) and not os.path.isfile(
-                os.path.join(something, "__init__.py")
-            ):
+                os.path.join(something, "__init__.py")            ):
                 skip_subtrees: list[str] = []
                 for root, _, files in os.walk(something):
                     if any(root.startswith(s) for s in skip_subtrees):
                         # Skip subtree of already discovered package.
                         continue
+                    if is_ignored(root):
+                        continue
                     if "__init__.py" in files:
                         skip_subtrees.append(root)
-                        yield root
-                    else:
+                        yield root                    else:
                         yield from (
                             os.path.join(root, file)
                             for file in files
-                            if file.endswith(".py")
+                            if file.endswith(".py") and not is_ignored(os.path.join(root, file))
                         )
             else:
-                yield something
-
+                if not is_ignored(something):
+                    yield something
     def check(self, files_or_modules: Sequence[str] | str) -> None:
         """Main checking entry: check a list of files or modules from their name.
-
         files_or_modules is either a string or list of strings presenting modules to check.
         """
         self.initialize()
