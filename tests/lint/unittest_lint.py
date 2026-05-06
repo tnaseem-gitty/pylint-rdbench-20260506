@@ -629,13 +629,13 @@ def pop_pylintrc():
 def test_pylint_home():
     uhome = os.path.expanduser("~")
     if uhome == "~":
-        expected = ".pylint.d"
+        expected = os.path.join(".local", "share", "pylint")
     else:
-        expected = os.path.join(uhome, ".pylint.d")
+        expected = os.path.join(uhome, ".local", "share", "pylint")
     assert config.PYLINT_HOME == expected
 
     try:
-        pylintd = join(tempfile.gettempdir(), ".pylint.d")
+        pylintd = join(tempfile.gettempdir(), ".local", "share", "pylint")
         os.environ["PYLINTHOME"] = pylintd
         try:
             reload(config)

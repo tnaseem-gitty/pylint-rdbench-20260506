@@ -93,10 +93,10 @@ localized using the following rules:
 
 * value of the PYLINTHOME environment variable if set
 
-* ".pylint.d" subdirectory of the user's home directory if it is found
-	(not always findable on Windows platforms)
+* ".local/share/pylint" subdirectory of the user's home directory if it is found
+  (following the XDG Base Directory Specification)
 
-* ".pylint.d" directory in the current directory
+* ".local/share/pylint" directory in the current directory
 
 3.3 How do I find the option name (for pylintrc) corresponding to a specific command line option?
 --------------------------------------------------------------------------------------------------------

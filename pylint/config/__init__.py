@@ -56,14 +56,14 @@ __all__ = [
 ]
 
 USER_HOME = os.path.expanduser("~")
-if "PYLINTHOME" in os.environ:
-    PYLINT_HOME = os.environ["PYLINTHOME"]
+if "PYLINT_HOME" in os.environ:
+    PYLINT_HOME = os.environ["PYLINT_HOME"]
     if USER_HOME == "~":
         USER_HOME = os.path.dirname(PYLINT_HOME)
 elif USER_HOME == "~":
-    PYLINT_HOME = ".pylint.d"
+    PYLINT_HOME = os.path.join(os.path.expanduser("~"), ".local", "share", "pylint")
 else:
-    PYLINT_HOME = os.path.join(USER_HOME, ".pylint.d")
+    PYLINT_HOME = os.path.join(USER_HOME, ".local", "share", "pylint")
 
 
 def _get_pdata_path(base_name, recurs):
@@ -83,9 +83,10 @@ def load_results(base):
 def save_results(results, base):
     if not os.path.exists(PYLINT_HOME):
         try:
-            os.mkdir(PYLINT_HOME)
-        except OSError:
-            print("Unable to create directory %s" % PYLINT_HOME, file=sys.stderr)
+            os.makedirs(PYLINT_HOME, exist_ok=True)
+        except OSError as ex:
+            print(f"Unable to create directory {PYLINT_HOME}: {ex}", file=sys.stderr)
+            return
     data_file = _get_pdata_path(base, 1)
     try:
         with open(data_file, "wb") as stream:
@@ -105,16 +106,13 @@ def find_pylintrc():
 
 PYLINTRC = find_pylintrc()
 
-ENV_HELP = (
-    """
+ENV_HELP = """
 The following environment variables are used:
     * PYLINTHOME
     Path to the directory where persistent data for the run will be stored. If
-not found, it defaults to ~/.pylint.d/ or .pylint.d (in the current working
+not found, it defaults to ~/.local/share/pylint/ or .local/share/pylint (in the current working
 directory).
     * PYLINTRC
     Path to the configuration file. See the documentation for the method used
 to search for configuration file.
 """
-    % globals()  # type: ignore
-)
