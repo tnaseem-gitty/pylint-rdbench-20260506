@@ -58,11 +58,10 @@ def _query_cpu() -> int | None:
             cpu_shares = int(file.read().rstrip())
         # For AWS, gives correct value * 1024.
         avail_cpu = int(cpu_shares / 1024)
-    return avail_cpu
+    return max(avail_cpu, 1) if avail_cpu is not None else None
 
 
-def _cpu_count() -> int:
-    """Use sched_affinity if available for virtualized or containerized
+def _cpu_count() -> int:    """Use sched_affinity if available for virtualized or containerized
     environments.
     """
     cpu_share = _query_cpu()
